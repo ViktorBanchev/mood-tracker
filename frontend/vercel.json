@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://moment-tracker-api.onrender.com/api/:path*"
+      "destination": "https://mood-tracker-api-143a.onrender.com/:path*"
     },
     {
       "source": "/(.*)",
