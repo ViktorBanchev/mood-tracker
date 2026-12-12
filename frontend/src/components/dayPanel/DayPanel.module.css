@@ -88,7 +88,7 @@
   font-size: 16px;
   transition: border-color 120ms ease-out, background-color 120ms ease-out;
 }
-}
+
 
 .input::placeholder,
 .textarea::placeholder {
