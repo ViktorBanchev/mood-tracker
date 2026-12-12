@@ -80,13 +80,14 @@
 
 .input,
 .textarea {
-    background-color: var(--surface-container-low);
-    border: 1px solid var(--outline-variant);
-    border-radius: 14px;
-    color: var(--on-surface);
-    padding: 12px 14px;
-    font-size: 15px;
-    transition: border-color 120ms ease-out, background-color 120ms ease-out;
+  background-color: var(--surface-container-low);
+  border: 1px solid var(--outline-variant);
+  border-radius: 14px;
+  color: var(--on-surface);
+  padding: 12px 14px;
+  font-size: 16px;
+  transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
 }
 
 .input::placeholder,

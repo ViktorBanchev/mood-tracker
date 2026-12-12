@@ -1,4 +1,11 @@
-import { startTransition, useEffect, useOptimistic, useRef, useState } from 'react';
+import {
+    startTransition,
+    useCallback,
+    useEffect,
+    useOptimistic,
+    useRef,
+    useState,
+} from 'react';
 import { api } from '../../api/client';
 import type { DayColor, DayDetails, DaySummary } from '../../types/models';
 import { getTodayStr } from '../../utils/dateUtils';
@@ -43,7 +50,8 @@ export function DayPanel({
     const [noteDraft, setNoteDraft] = useState('');
     const [noteStatus, setNoteStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
-    const formRef = useRef<HTMLFormElement | null>(null);
+    const formRef = useRef<HTMLFormElement>(null);
+    const dayCacheRef = useRef(new Map<string, DayDetails>());
     const isToday = date === getTodayStr();
 
     const [optimisticDetails, applyOptimistic] = useOptimistic<
@@ -76,6 +84,19 @@ export function DayPanel({
         }
     });
 
+    // Хелпър за синхронно обновяване и на state-а, и на кеша в паметта
+    const updateDetailsAndCache = useCallback(
+        (updater: (prev: DayDetails) => DayDetails) => {
+            setDetails((prev) => {
+                if (!prev) return prev;
+                const next = updater(prev);
+                dayCacheRef.current.set(next.date, next);
+                return next;
+            });
+        },
+        []
+    );
+
     function emitOptimisticSummary(
         moments: DayDetails['moments'],
         manualColor: DayColor | null
@@ -102,15 +123,25 @@ export function DayPanel({
         });
     }
 
+    // 1. Зареждане с моментален cache hit (0 ms при повторно отваряне на дата)
     useEffect(() => {
         let active = true;
-        setLoading(true);
         setNoteStatus('idle');
+
+        const cached = dayCacheRef.current.get(date);
+        if (cached) {
+            setDetails(cached);
+            setNoteDraft(cached.note ?? '');
+            setLoading(false);
+        } else {
+            setLoading(true);
+        }
 
         api
             .getDay(date)
             .then((data) => {
                 if (!active) return;
+                dayCacheRef.current.set(date, data);
                 setDetails(data);
                 setNoteDraft(data.note ?? '');
             })
@@ -123,7 +154,50 @@ export function DayPanel({
         };
     }, [date]);
 
-    // 1. React 19 <form action={...}> за добавяне на момент
+    // 2. Споделена функция за запазване на бележката (използва се от auto-save и бутона)
+    const persistNote = useCallback(
+        (targetDate: string, currentDetails: DayDetails, rawDraft: string) => {
+            const trimmedNote = rawDraft.trim() ? rawDraft : null;
+            if ((currentDetails.note ?? null) === trimmedNote) return;
+
+            setNoteStatus('saving');
+            startTransition(async () => {
+                applyOptimistic({ type: 'note', note: trimmedNote });
+                try {
+                    await api.patchDay(targetDate, {
+                        manualColor: currentDetails.manualColor,
+                        note: trimmedNote,
+                    });
+                    updateDetailsAndCache((prev) => ({ ...prev, note: trimmedNote }));
+                    setNoteStatus('saved');
+                    setTimeout(() => {
+                        setNoteStatus((curr) => (curr === 'saved' ? 'idle' : curr));
+                    }, 1500);
+                    onDataChanged();
+                } catch {
+                    setNoteStatus('idle');
+                }
+            });
+        },
+        [onDataChanged, updateDetailsAndCache]
+    );
+
+    // 3. Debounced Auto-save (800 ms след спиране на писането)
+    useEffect(() => {
+        if (!details || details.date !== date) return;
+
+        const currentSaved = details.note ?? '';
+        const normalizedDraft = noteDraft.trim() ? noteDraft : '';
+        if (currentSaved === normalizedDraft) return;
+
+        const timerId = window.setTimeout(() => {
+            persistNote(date, details, noteDraft);
+        }, 800);
+
+        return () => window.clearTimeout(timerId);
+    }, [noteDraft, date, details, persistNote]);
+
+    // 4. React 19 <form action={...}> за добавяне на момент
     async function addMomentAction(formData: FormData) {
         const cleanTitle = String(formData.get('title') ?? '').trim();
         if (!cleanTitle || !details) return;
@@ -145,11 +219,13 @@ export function DayPanel({
             const created = await api.addMoment(date, cleanTitle, sentiment);
 
             if (created && 'id' in created) {
-                setDetails((prev) =>
-                    prev ? { ...prev, moments: [...prev.moments, created] } : prev
-                );
+                updateDetailsAndCache((prev) => ({
+                    ...prev,
+                    moments: [...prev.moments, created],
+                }));
             } else {
                 const fresh = await api.getDay(date);
+                dayCacheRef.current.set(date, fresh);
                 setDetails(fresh);
             }
 
@@ -159,9 +235,9 @@ export function DayPanel({
         }
     }
 
-    // 2. Оптимистично триене на момент чрез startTransition
+    // 5. Оптимистично триене на момент
     function handleDeleteMoment(id: string) {
-        if (!details) return;
+        if (!details || id.startsWith('temp-')) return;
         const nextMoments = details.moments.filter((m) => m.id !== id);
 
         startTransition(async () => {
@@ -169,16 +245,17 @@ export function DayPanel({
             emitOptimisticSummary(nextMoments, details.manualColor);
             try {
                 await api.deleteMoment(id);
-                setDetails((prev) =>
-                    prev ? { ...prev, moments: prev.moments.filter((m) => m.id !== id) } : prev
-                );
+                updateDetailsAndCache((prev) => ({
+                    ...prev,
+                    moments: prev.moments.filter((m) => m.id !== id),
+                }));
             } finally {
                 onDataChanged();
             }
         });
     }
 
-    // 3. Оптимистична смяна на цвета на деня
+    // 6. Оптимистична смяна на цвета на деня
     function handleColorChange(manualColor: DayColor | null) {
         if (!details || details.manualColor === manualColor) return;
 
@@ -190,32 +267,9 @@ export function DayPanel({
                     manualColor,
                     note: details.note,
                 });
-                setDetails((prev) => (prev ? { ...prev, manualColor } : prev));
+                updateDetailsAndCache((prev) => ({ ...prev, manualColor }));
             } finally {
                 onDataChanged();
-            }
-        });
-    }
-
-    // 4. Оптимистично запазване на бележката
-    function handleSaveNote() {
-        if (!details || noteStatus === 'saving') return;
-        const trimmedNote = noteDraft.trim() ? noteDraft : null;
-
-        setNoteStatus('saving');
-        startTransition(async () => {
-            applyOptimistic({ type: 'note', note: trimmedNote });
-            try {
-                await api.patchDay(date, {
-                    manualColor: details.manualColor,
-                    note: trimmedNote,
-                });
-                setDetails((prev) => (prev ? { ...prev, note: trimmedNote } : prev));
-                setNoteStatus('saved');
-                setTimeout(() => setNoteStatus('idle'), 1500);
-                onDataChanged();
-            } catch {
-                setNoteStatus('idle');
             }
         });
     }
@@ -344,7 +398,7 @@ export function DayPanel({
                         />
                         <button
                             type="button"
-                            onClick={handleSaveNote}
+                            onClick={() => details && persistNote(date, details, noteDraft)}
                             disabled={noteStatus === 'saving'}
                             className={styles.saveNoteBtn}
                         >
