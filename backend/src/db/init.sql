@@ -1,13 +1,13 @@
 CREATE TABLE IF NOT EXISTS users (
-    id SERIAL PRIMARY KEY,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(255) UNIQUE NOT NULL,
     password_hash TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS days (
-    id SERIAL PRIMARY KEY,
-    user_id INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
     date DATE NOT NULL,
     manual_color VARCHAR(10) CHECK (
         manual_color IN ('green', 'red', 'neutral')
@@ -17,8 +17,8 @@ CREATE TABLE IF NOT EXISTS days (
 );
 
 CREATE TABLE IF NOT EXISTS moments (
-    id SERIAL PRIMARY KEY,
-    day_id INT NOT NULL REFERENCES days (id) ON DELETE CASCADE,
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    day_id UUID NOT NULL REFERENCES days (id) ON DELETE CASCADE,
     title VARCHAR(255) NOT NULL,
     sentiment VARCHAR(10) NOT NULL CHECK (sentiment IN ('green', 'red')),
     created_at TIMESTAMPTZ DEFAULT NOW()
