@@ -85,9 +85,10 @@
     border-radius: 14px;
     color: var(--on-surface);
     padding: 12px 14px;
-    font-size: 15px;
+    font-size: 16px;
     transition: border-color 120ms ease-out, background-color 120ms ease-out;
 }
+
 
 .input::placeholder,
 .textarea::placeholder {
@@ -129,13 +130,13 @@
 }
 
 .activeGreen {
-    background-color: var(--secondary-container);
-    color: var(--on-secondary-container);
+    background-color: color-mix(in srgb, var(--secondary) 82%, var(--surface-container-lowest));
+    color: var(--on-secondary);
 }
 
 .activeRed {
-    background-color: var(--tertiary-container);
-    color: var(--on-tertiary-container);
+    background-color: color-mix(in srgb, var(--tertiary) 82%, var(--surface-container-lowest));
+    color: var(--on-tertiary);
 }
 
 .addBtn {
@@ -205,13 +206,13 @@
 }
 
 .momentGreen {
-    background-color: var(--secondary-container);
-    color: var(--on-secondary-container);
+    background-color: color-mix(in srgb, var(--secondary) 25%, var(--surface-container-lowest));
+    color: var(--on-surface);
 }
 
 .momentRed {
-    background-color: var(--tertiary-container);
-    color: var(--on-tertiary-container);
+    background-color: color-mix(in srgb, var(--tertiary) 25%, var(--surface-container-lowest));
+    color: var(--on-surface);
 }
 
 .deleteBtn {

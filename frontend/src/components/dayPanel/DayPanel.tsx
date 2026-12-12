@@ -1,12 +1,21 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import {
+    startTransition,
+    useCallback,
+    useEffect,
+    useOptimistic,
+    useRef,
+    useState,
+} from 'react';
 import { api } from '../../api/client';
-import type { DayColor, DayDetails } from '../../types/models';
+import type { DayColor, DayDetails, DaySummary } from '../../types/models';
 import { getTodayStr } from '../../utils/dateUtils';
 import styles from './DayPanel.module.css';
 
 interface DayPanelProps {
     date: string;
+    summary?: DaySummary;
     onDataChanged: () => void;
+    onOptimisticDayUpdate: (summary: DaySummary) => void;
 }
 
 const COLOR_OPTIONS: { value: DayColor | null; label: string }[] = [
@@ -16,28 +25,143 @@ const COLOR_OPTIONS: { value: DayColor | null; label: string }[] = [
     { value: 'neutral', label: 'Неутрален' },
 ];
 
-export function DayPanel({ date, onDataChanged }: DayPanelProps) {
+type OptimisticAction =
+    | {
+        type: 'add';
+        moment: {
+            id: string;
+            title: string;
+            sentiment: 'green' | 'red';
+            createdAt: string;
+        };
+    }
+    | { type: 'delete'; id: string }
+    | { type: 'color'; manualColor: DayColor | null }
+    | { type: 'note'; note: string | null };
+
+export function DayPanel({
+    date,
+    onDataChanged,
+    onOptimisticDayUpdate,
+    summary,
+}: DayPanelProps) {
     const [details, setDetails] = useState<DayDetails | null>(null);
     const [loading, setLoading] = useState(false);
 
-    const [title, setTitle] = useState('');
     const [sentiment, setSentiment] = useState<'green' | 'red'>('green');
-    const [submitting, setSubmitting] = useState(false);
+    const [noteDraft, setNoteDraft] = useState('');
+    const [noteStatus, setNoteStatus] = useState<'idle' | 'saving' | 'saved'>('idle');
 
-    const [note, setNote] = useState('');
-    const [savingNote, setSavingNote] = useState(false);
-
+    const formRef = useRef<HTMLFormElement>(null);
+    const dayCacheRef = useRef(new Map<string, DayDetails>());
     const isToday = date === getTodayStr();
 
+    const [optimisticDetails, applyOptimistic] = useOptimistic<
+        DayDetails | null,
+        OptimisticAction
+    >(details, (current, action) => {
+        if (!current) return null;
+
+        switch (action.type) {
+            case 'add':
+                return {
+                    ...current,
+                    moments: [...current.moments, action.moment],
+                };
+            case 'delete':
+                return {
+                    ...current,
+                    moments: current.moments.filter((m) => m.id !== action.id),
+                };
+            case 'color':
+                return {
+                    ...current,
+                    manualColor: action.manualColor,
+                };
+            case 'note':
+                return {
+                    ...current,
+                    note: action.note,
+                };
+        }
+    });
+
+    // Хелпър за синхронно обновяване и на state-а, и на кеша в паметта
+    const updateDetailsAndCache = useCallback(
+        (updater: (prev: DayDetails) => DayDetails) => {
+            setDetails((prev) => {
+                if (!prev) return prev;
+                const next = updater(prev);
+                dayCacheRef.current.set(next.date, next);
+                return next;
+            });
+        },
+        []
+    );
+
+    function emitOptimisticSummary(
+        moments: DayDetails['moments'],
+        manualColor: DayColor | null
+    ) {
+        const greenCount = moments.filter((m) => m.sentiment === 'green').length;
+        const redCount = moments.filter((m) => m.sentiment === 'red').length;
+
+        let resolvedColor: DayColor = 'neutral';
+        if (manualColor) {
+            resolvedColor = manualColor;
+        } else if (greenCount > redCount) {
+            resolvedColor = 'green';
+        } else if (redCount > greenCount) {
+            resolvedColor = 'red';
+        }
+
+        onOptimisticDayUpdate({
+            id: details?.id ?? `temp-day-${date}`,
+            date,
+            greenCount,
+            redCount,
+            manualColor,
+            resolvedColor,
+        });
+    }
+
+    // 1. Зареждане с моментален cache hit (0 ms при повторно отваряне на дата)
     useEffect(() => {
         let active = true;
-        setLoading(true);
+        setNoteStatus('idle');
+
+        const cached = dayCacheRef.current.get(date);
+        if (cached) {
+            setDetails(cached);
+            setNoteDraft(cached.note ?? '');
+            setLoading(false);
+        } else if (!summary) {
+            // Денят няма запис в календара -> показваме празен ден мигновено (0 ms),
+            // докато getDay() провери във фонов режим дали има само бележка
+            const emptyPlaceholder: DayDetails = {
+                id: `temp-day-${date}`,
+                date,
+                manualColor: null,
+                note: null,
+                moments: [],
+            };
+            setDetails(emptyPlaceholder);
+            setNoteDraft('');
+            setLoading(false);
+        } else {
+            // Денят има моменти в календара, но още не е кеширан -> чистим стария ден
+            setDetails(null);
+            setNoteDraft('');
+            setLoading(true);
+        }
+
         api
             .getDay(date)
             .then((data) => {
                 if (!active) return;
+                dayCacheRef.current.set(date, data);
                 setDetails(data);
-                setNote(data.note ?? '');
+                setNoteDraft(data.note ?? '');
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -48,54 +172,125 @@ export function DayPanel({ date, onDataChanged }: DayPanelProps) {
         };
     }, [date]);
 
-    const handleAddMoment = async (e: FormEvent) => {
-        e.preventDefault();
-        if (!title.trim() || submitting) return;
-        setSubmitting(true);
-        try {
-            await api.addMoment(date, title.trim(), sentiment);
-            setTitle('');
-            const updated = await api.getDay(date);
-            setDetails(updated);
-            onDataChanged();
-        } finally {
-            setSubmitting(false);
-        }
-    };
+    // 2. Споделена функция за запазване на бележката (използва се от auto-save и бутона)
+    const persistNote = useCallback(
+        (targetDate: string, currentDetails: DayDetails, rawDraft: string) => {
+            const trimmedNote = rawDraft.trim() ? rawDraft : null;
+            if ((currentDetails.note ?? null) === trimmedNote) return;
 
-    const handleDeleteMoment = async (id: string) => {
-        await api.deleteMoment(id);
-        const updated = await api.getDay(date);
-        setDetails(updated);
-        onDataChanged();
-    };
-
-    const handleColorChange = async (manualColor: DayColor | null) => {
-        if (!details) return;
-        await api.patchDay(date, {
-            manualColor: manualColor,
-            note: details.note,
-        });
-        const updated = await api.getDay(date);
-        setDetails(updated);
-        onDataChanged();
-    };
-
-    const handleSaveNote = async () => {
-        if (!details || savingNote) return;
-        setSavingNote(true);
-        try {
-            await api.patchDay(date, {
-                manualColor: details.manualColor,
-                note: note.trim() ? note : null,
+            setNoteStatus('saving');
+            startTransition(async () => {
+                applyOptimistic({ type: 'note', note: trimmedNote });
+                try {
+                    await api.patchDay(targetDate, {
+                        manualColor: currentDetails.manualColor,
+                        note: trimmedNote,
+                    });
+                    updateDetailsAndCache((prev) => ({ ...prev, note: trimmedNote }));
+                    setNoteStatus('saved');
+                    setTimeout(() => {
+                        setNoteStatus((curr) => (curr === 'saved' ? 'idle' : curr));
+                    }, 1500);
+                    onDataChanged();
+                } catch {
+                    setNoteStatus('idle');
+                }
             });
-            const updated = await api.getDay(date);
-            setDetails(updated);
+        },
+        [onDataChanged, updateDetailsAndCache]
+    );
+
+    // 3. Debounced Auto-save (800 ms след спиране на писането)
+    useEffect(() => {
+        if (!details || details.date !== date) return;
+
+        const currentSaved = details.note ?? '';
+        const normalizedDraft = noteDraft.trim() ? noteDraft : '';
+        if (currentSaved === normalizedDraft) return;
+
+        const timerId = window.setTimeout(() => {
+            persistNote(date, details, noteDraft);
+        }, 800);
+
+        return () => window.clearTimeout(timerId);
+    }, [noteDraft, date, details, persistNote]);
+
+    // 4. React 19 <form action={...}> за добавяне на момент
+    async function addMomentAction(formData: FormData) {
+        const cleanTitle = String(formData.get('title') ?? '').trim();
+        if (!cleanTitle || !details) return;
+
+        const tempMoment = {
+            id: `temp-${crypto.randomUUID()}`,
+            title: cleanTitle,
+            sentiment,
+            createdAt: new Date().toISOString(),
+        };
+
+        const nextMoments = [...details.moments, tempMoment];
+
+        applyOptimistic({ type: 'add', moment: tempMoment });
+        emitOptimisticSummary(nextMoments, details.manualColor);
+        formRef.current?.reset();
+
+        try {
+            const created = await api.addMoment(date, cleanTitle, sentiment);
+
+            if (created && 'id' in created) {
+                updateDetailsAndCache((prev) => ({
+                    ...prev,
+                    moments: [...prev.moments, created],
+                }));
+            } else {
+                const fresh = await api.getDay(date);
+                dayCacheRef.current.set(date, fresh);
+                setDetails(fresh);
+            }
+
             onDataChanged();
-        } finally {
-            setSavingNote(false);
+        } catch {
+            onDataChanged();
         }
-    };
+    }
+
+    // 5. Оптимистично триене на момент
+    function handleDeleteMoment(id: string) {
+        if (!details || id.startsWith('temp-')) return;
+        const nextMoments = details.moments.filter((m) => m.id !== id);
+
+        startTransition(async () => {
+            applyOptimistic({ type: 'delete', id });
+            emitOptimisticSummary(nextMoments, details.manualColor);
+            try {
+                await api.deleteMoment(id);
+                updateDetailsAndCache((prev) => ({
+                    ...prev,
+                    moments: prev.moments.filter((m) => m.id !== id),
+                }));
+            } finally {
+                onDataChanged();
+            }
+        });
+    }
+
+    // 6. Оптимистична смяна на цвета на деня
+    function handleColorChange(manualColor: DayColor | null) {
+        if (!details || details.manualColor === manualColor) return;
+
+        startTransition(async () => {
+            applyOptimistic({ type: 'color', manualColor });
+            emitOptimisticSummary(details.moments, manualColor);
+            try {
+                await api.patchDay(date, {
+                    manualColor,
+                    note: details.note,
+                });
+                updateDetailsAndCache((prev) => ({ ...prev, manualColor }));
+            } finally {
+                onDataChanged();
+            }
+        });
+    }
 
     return (
         <aside className={styles.panel}>
@@ -104,15 +299,15 @@ export function DayPanel({ date, onDataChanged }: DayPanelProps) {
                 {isToday && <span className={styles.todayPill}>Днес</span>}
             </div>
 
-            {loading || !details ? (
+            {loading && !optimisticDetails ? (
                 <p className={styles.muted}>Зареждане на деня...</p>
-            ) : (
+            ) : !optimisticDetails ? null : (
                 <>
                     <div className={styles.section}>
                         <span className={styles.sectionLabel}>Цвят на деня</span>
                         <div className={styles.colorRow}>
                             {COLOR_OPTIONS.map((opt) => {
-                                const isSelected = details.manualColor === opt.value;
+                                const isSelected = optimisticDetails.manualColor === opt.value;
                                 return (
                                     <button
                                         key={opt.label}
@@ -127,11 +322,11 @@ export function DayPanel({ date, onDataChanged }: DayPanelProps) {
                         </div>
                     </div>
 
-                    <form onSubmit={handleAddMoment} className={styles.addForm}>
+                    <form ref={formRef} action={addMomentAction} className={styles.addForm}>
                         <input
+                            name="title"
                             type="text"
-                            value={title}
-                            onChange={(e) => setTitle(e.target.value)}
+                            required
                             placeholder="Какво се случи през деня?"
                             maxLength={255}
                             className={styles.input}
@@ -157,11 +352,7 @@ export function DayPanel({ date, onDataChanged }: DayPanelProps) {
                                     - Червен
                                 </button>
                             </div>
-                            <button
-                                type="submit"
-                                disabled={submitting || !title.trim()}
-                                className={styles.addBtn}
-                            >
+                            <button type="submit" className={styles.addBtn}>
                                 Добави
                             </button>
                         </div>
@@ -169,25 +360,25 @@ export function DayPanel({ date, onDataChanged }: DayPanelProps) {
 
                     <div className={styles.section}>
                         <span className={styles.sectionLabel}>
-                            Моменти ({details.moments.length})
+                            Моменти ({optimisticDetails.moments.length})
                         </span>
-                        {details.moments.length === 0 ? (
+                        {optimisticDetails.moments.length === 0 ? (
                             <p className={styles.muted}>Няма записани моменти за този ден.</p>
                         ) : (
                             <ul className={styles.momentList}>
-                                {details.moments.map((m) => (
+                                {optimisticDetails.moments.map((m) => (
                                     <li
                                         key={m.id}
                                         className={`${styles.momentItem} ${m.sentiment === 'green'
-                                                ? styles.momentGreen
-                                                : styles.momentRed
+                                            ? styles.momentGreen
+                                            : styles.momentRed
                                             }`}
                                     >
                                         <div className={styles.momentContent}>
                                             <span
                                                 className={`${styles.momentDot} ${m.sentiment === 'green'
-                                                        ? styles.dotGreen
-                                                        : styles.dotRed
+                                                    ? styles.dotGreen
+                                                    : styles.dotRed
                                                     }`}
                                             />
                                             <span>{m.title}</span>
@@ -215,18 +406,25 @@ export function DayPanel({ date, onDataChanged }: DayPanelProps) {
                         <textarea
                             id="day-note"
                             rows={3}
-                            value={note}
-                            onChange={(e) => setNote(e.target.value)}
+                            value={noteDraft}
+                            onChange={(e) => {
+                                setNoteDraft(e.target.value);
+                                if (noteStatus === 'saved') setNoteStatus('idle');
+                            }}
                             placeholder="Кратко обобщение..."
                             className={styles.textarea}
                         />
                         <button
                             type="button"
-                            onClick={handleSaveNote}
-                            disabled={savingNote}
+                            onClick={() => details && persistNote(date, details, noteDraft)}
+                            disabled={noteStatus === 'saving'}
                             className={styles.saveNoteBtn}
                         >
-                            {savingNote ? 'Запазване...' : 'Запази бележката'}
+                            {noteStatus === 'saving'
+                                ? 'Запазване...'
+                                : noteStatus === 'saved'
+                                    ? 'Запазено ✓'
+                                    : 'Запази бележката'}
                         </button>
                     </div>
                 </>

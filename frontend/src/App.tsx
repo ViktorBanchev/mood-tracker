@@ -37,6 +37,28 @@ export function App() {
     [yearDays]
   );
 
+  const handleOptimisticDayUpdate = useCallback(
+    (updatedSummary: DaySummary) => {
+      setYearDays((prev) => {
+        const isEmptyDay =
+          updatedSummary.greenCount === 0 &&
+          updatedSummary.redCount === 0 &&
+          updatedSummary.manualColor === null;
+
+        if (isEmptyDay) {
+          return prev.filter((d) => d.date !== updatedSummary.date);
+        }
+
+        const exists = prev.some((d) => d.date === updatedSummary.date);
+        if (!exists) return [...prev, updatedSummary];
+        return prev.map((d) =>
+          d.date === updatedSummary.date ? updatedSummary : d
+        );
+      });
+    },
+    []
+  );
+
   async function handleLogout() {
     await api.logout();
     setUser(null);
@@ -154,7 +176,12 @@ export function App() {
           onSelectDate={setSelectedDate}
         />
 
-        <DayPanel date={selectedDate} onDataChanged={loadYearDays} />
+        <DayPanel
+          date={selectedDate}
+          summary={daysByDate[selectedDate]}
+          onDataChanged={loadYearDays}
+          onOptimisticDayUpdate={handleOptimisticDayUpdate}
+        />
       </div>
     </div>
   );
