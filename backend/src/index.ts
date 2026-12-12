@@ -5,6 +5,7 @@ import 'dotenv/config';
 import { pool } from './db/pool.js';
 import { authRouter } from './routes/auth.js';
 import cookieParser from 'cookie-parser';
+import { daysRouter } from './routes/days.js';
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -20,6 +21,7 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.use('/api/auth', authRouter);
+app.use('/api/days', daysRouter);
 
 app.listen(PORT, () => {
     console.log(`Server is running on http://localhost:${PORT}`);
