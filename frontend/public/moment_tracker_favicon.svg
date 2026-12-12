@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Moment Tracker Favicon">
+  <!-- Warm cream rounded badge background -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#FDF9F1" stroke="#E6E2DA" stroke-width="2"/>
+  <!-- 2x2 moment square grid -->
+  <rect x="13" y="13" width="17" height="17" rx="5" fill="#006C4A"/>
+  <rect x="34" y="13" width="17" height="17" rx="5" fill="#96F2C5"/>
+  <rect x="13" y="34" width="17" height="17" rx="5" fill="#B02D28"/>
+  <rect x="34" y="34" width="17" height="17" rx="5" fill="#002E8C"/>
+</svg>
