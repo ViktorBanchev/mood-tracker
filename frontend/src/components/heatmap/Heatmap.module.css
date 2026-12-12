@@ -1,0 +1,256 @@
+.container {
+    background-color: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+}
+
+.controlsGroup {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.yearLabel {
+    font-weight: 700;
+    font-size: 1.05rem;
+    min-width: 3.2rem;
+    text-align: center;
+}
+
+.navBtn {
+    background-color: #21262d;
+    border: 1px solid #30363d;
+    color: #e6edf3;
+    border-radius: 8px;
+    min-width: 36px;
+    min-height: 36px;
+    cursor: pointer;
+    font-size: 1.15rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.navBtn:hover:not(:disabled) {
+    background-color: #30363d;
+}
+
+.navBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.stats {
+    display: flex;
+    gap: 0.9rem;
+    font-size: 0.85rem;
+    width: 100%;
+    padding-top: 0.25rem;
+}
+
+.statGreen {
+    color: #3fb950;
+    font-weight: 500;
+}
+
+.statRed {
+    color: #f85149;
+    font-weight: 500;
+}
+
+.viewToggle {
+    display: flex;
+    background-color: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.toggleBtn {
+    background: none;
+    border: none;
+    color: #8b949e;
+    padding: 0.45rem 0.85rem;
+    min-height: 36px;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.activeToggle {
+    background-color: #21262d;
+    color: #e6edf3;
+    font-weight: 600;
+}
+
+/* Годишен изглед със sticky колона за телефон */
+.yearScroll {
+    overflow-x: auto;
+    padding-bottom: 0.5rem;
+    -webkit-overflow-scrolling: touch;
+}
+
+.yearGrid {
+    display: flex;
+    gap: 4px;
+    min-width: max-content;
+    position: relative;
+}
+
+.weekdayCol {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: #161b22;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-right: 8px;
+    margin-right: 4px;
+    border-right: 1px solid #21262d;
+}
+
+.monthSpacer {
+    height: 16px;
+}
+
+.weekdayLabel {
+    height: 16px;
+    font-size: 0.72rem;
+    line-height: 16px;
+    color: #8b949e;
+}
+
+.weekCol {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-top: 18px;
+    width: 16px;
+    /* твърда ширина — никога не се разтяга от текста отгоре */
+    flex-shrink: 0;
+}
+
+.monthMarker {
+    position: absolute;
+    top: 0;
+    left: 0;
+    font-size: 0.68rem;
+    line-height: 14px;
+    color: #6e7681;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.cell,
+.spacer {
+    width: 16px;
+    height: 16px;
+    border-radius: 3px;
+    padding: 0;
+}
+
+.cell {
+    border: 1px solid transparent;
+    cursor: pointer;
+}
+
+.spacer {
+    background: transparent;
+    border: none;
+}
+
+/* Месечен изглед */
+.monthWrapper {
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+.monthHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.monthTitle {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.monthGrid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+}
+
+.monthWeekday {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #8b949e;
+    padding-bottom: 0.25rem;
+}
+
+.monthCell {
+    aspect-ratio: 1;
+    min-height: 40px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    color: #e6edf3;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+/* Цветове и състояния */
+.empty {
+    background-color: #21262d;
+}
+
+.green {
+    background-color: #2ea043;
+}
+
+.red {
+    background-color: #da3633;
+}
+
+.neutral {
+    background-color: #6e7681;
+}
+
+.future {
+    opacity: 0.3;
+    cursor: not-allowed;
+}
+
+.today {
+    outline: 1.5px dashed #8b949e;
+    outline-offset: 1px;
+}
+
+.selected {
+    border-color: #ffffff;
+    box-shadow: 0 0 0 1px #ffffff;
+}
+
+@media (min-width: 640px) {
+    .container {
+        padding: 1.25rem;
+    }
+
+    .stats {
+        width: auto;
+        padding-top: 0;
+    }
+}
