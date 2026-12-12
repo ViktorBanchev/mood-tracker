@@ -5,11 +5,51 @@
 }
 
 :root {
-  color-scheme: dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: light;
+
+  /* Core Colors */
+  --primary: #002e8c;
+  --on-primary: #ffffff;
+  --primary-container: #dce1ff;
+  --on-primary-container: #00164e;
+
+  --secondary: #006c4a;
+  --on-secondary: #ffffff;
+  --secondary-container: #96f2c5;
+  --on-secondary-container: #002114;
+
+  --tertiary: #b02d28;
+  --on-tertiary: #ffffff;
+  --tertiary-container: #ffdad6;
+  --on-tertiary-container: #410002;
+
+  --error: #ba1a1a;
+  --error-container: #ffdad6;
+  --on-error-container: #410002;
+
+  /* Surfaces */
+  --surface: #fdf9f1;
+  --surface-dim: #dddad2;
+  --surface-container-lowest: #ffffff;
+  --surface-container-low: #f7f3eb;
+  --surface-container: #f1ede6;
+  --surface-container-high: #ece8e0;
+  --surface-container-highest: #e6e2da;
+
+  --on-surface: #1c1c17;
+  --on-surface-variant: #444652;
+  --outline: #747684;
+  --outline-variant: #c4c5d4;
+
+  /* Fonts */
+  --font-display: 'Fredoka', system-ui, sans-serif;
+  --font-sans: 'Noto Sans', system-ui, sans-serif;
+  --font-mono: 'Source Code Pro', ui-monospace, monospace;
+
+  font-family: var(--font-sans);
   line-height: 1.5;
-  color: #e6edf3;
-  background-color: #0d1117;
+  color: var(--on-surface);
+  background-color: var(--surface);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -19,8 +59,8 @@
 body {
   margin: 0;
   min-height: 100svh;
-  background-color: #0d1117;
-  color: #e6edf3;
+  background-color: var(--surface);
+  color: var(--on-surface);
 }
 
 #root {

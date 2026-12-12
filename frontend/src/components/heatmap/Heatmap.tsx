@@ -206,8 +206,14 @@ export function Heatmap({
                 </div>
 
                 <div className={styles.stats}>
-                    <span className={styles.statGreen}>● {stats.green} зелени</span>
-                    <span className={styles.statRed}>● {stats.red} червени</span>
+                    <span className={styles.statGreen}>
+                        <span className={styles.statDotGreen} />
+                        {stats.green} {stats.green === 1 ? 'зелен' : 'зелени'}
+                    </span>
+                    <span className={styles.statRed}>
+                        <span className={styles.statDotRed} />
+                        {stats.red} {stats.red === 1 ? 'червен' : 'червени'}
+                    </span>
                 </div>
             </div>
 

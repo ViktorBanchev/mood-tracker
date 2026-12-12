@@ -1,8 +1,7 @@
 .container {
-    background-color: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 10px;
-    padding: 1rem;
+    background-color: var(--surface-container-lowest);
+    border-radius: 20px;
+    padding: 16px;
 }
 
 .toolbar {
@@ -10,39 +9,45 @@
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: 0.75rem;
-    margin-bottom: 1rem;
+    gap: 12px;
+    margin-bottom: 16px;
 }
 
 .controlsGroup {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 6px;
 }
 
 .yearLabel {
-    font-weight: 700;
-    font-size: 1.05rem;
-    min-width: 3.2rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 22px;
+    line-height: 28px;
+    color: var(--on-surface);
+    min-width: 54px;
     text-align: center;
 }
 
 .navBtn {
-    background-color: #21262d;
-    border: 1px solid #30363d;
-    color: #e6edf3;
-    border-radius: 8px;
-    min-width: 36px;
-    min-height: 36px;
+    background-color: var(--surface-container);
+    border: none;
+    color: var(--on-surface);
+    border-radius: 9999px;
+    width: 34px;
+    height: 34px;
     cursor: pointer;
-    font-size: 1.15rem;
+    font-size: 18px;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
 .navBtn:hover:not(:disabled) {
-    background-color: #30363d;
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
 }
 
 .navBtn:disabled {
@@ -50,52 +55,79 @@
     cursor: not-allowed;
 }
 
-.stats {
-    display: flex;
-    gap: 0.9rem;
-    font-size: 0.85rem;
-    width: 100%;
-    padding-top: 0.25rem;
-}
-
-.statGreen {
-    color: #3fb950;
-    font-weight: 500;
-}
-
-.statRed {
-    color: #f85149;
-    font-weight: 500;
-}
-
 .viewToggle {
     display: flex;
-    background-color: #0d1117;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    overflow: hidden;
+    background-color: var(--surface-container);
+    border-radius: 9999px;
+    padding: 3px;
+    gap: 2px;
 }
 
 .toggleBtn {
     background: none;
     border: none;
-    color: #8b949e;
-    padding: 0.45rem 0.85rem;
-    min-height: 36px;
-    font-size: 0.85rem;
+    color: var(--on-surface-variant);
+    padding: 6px 14px;
+    min-height: 30px;
+    border-radius: 9999px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
 .activeToggle {
-    background-color: #21262d;
-    color: #e6edf3;
-    font-weight: 600;
+    background-color: var(--primary);
+    color: var(--on-primary);
 }
 
-/* Годишен изглед със sticky колона за телефон */
+.stats {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+}
+
+.statGreen,
+.statRed {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 9999px;
+}
+
+.statGreen {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+}
+
+.statRed {
+    background-color: var(--tertiary-container);
+    color: var(--on-tertiary-container);
+}
+
+.statDotGreen,
+.statDotRed {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.statDotGreen {
+    background-color: var(--secondary);
+}
+
+.statDotRed {
+    background-color: var(--tertiary);
+}
+
+/* Годишен изглед със sticky колона */
 .yearScroll {
     overflow-x: auto;
-    padding-bottom: 0.5rem;
+    padding-bottom: 6px;
     -webkit-overflow-scrolling: touch;
 }
 
@@ -110,24 +142,24 @@
     position: sticky;
     left: 0;
     z-index: 2;
-    background-color: #161b22;
+    background-color: var(--surface-container-lowest);
     display: flex;
     flex-direction: column;
     gap: 4px;
     padding-right: 8px;
     margin-right: 4px;
-    border-right: 1px solid #21262d;
 }
 
 .monthSpacer {
-    height: 16px;
+    height: 18px;
 }
 
 .weekdayLabel {
     height: 16px;
-    font-size: 0.72rem;
+    font-size: 11px;
+    font-weight: 600;
     line-height: 16px;
-    color: #8b949e;
+    color: var(--on-surface-variant);
 }
 
 .weekCol {
@@ -137,7 +169,6 @@
     gap: 4px;
     padding-top: 18px;
     width: 16px;
-    /* твърда ширина — никога не се разтяга от текста отгоре */
     flex-shrink: 0;
 }
 
@@ -145,9 +176,10 @@
     position: absolute;
     top: 0;
     left: 0;
-    font-size: 0.68rem;
+    font-size: 11px;
+    font-weight: 600;
     line-height: 14px;
-    color: #6e7681;
+    color: var(--on-surface-variant);
     white-space: nowrap;
     pointer-events: none;
 }
@@ -156,36 +188,38 @@
 .spacer {
     width: 16px;
     height: 16px;
-    border-radius: 3px;
+    border-radius: 4px;
     padding: 0;
 }
 
 .cell {
-    border: 1px solid transparent;
+    border: none;
     cursor: pointer;
+    transition: background-color 120ms ease-out;
 }
 
 .spacer {
     background: transparent;
-    border: none;
 }
 
 /* Месечен изглед */
 .monthWrapper {
-    max-width: 420px;
-    margin: 0 auto;
+    width: 100%;
 }
 
 .monthHeader {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 0.75rem;
+    margin-bottom: 12px;
 }
 
 .monthTitle {
     margin: 0;
-    font-size: 1rem;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--on-surface);
 }
 
 .monthGrid {
@@ -196,61 +230,69 @@
 
 .monthWeekday {
     text-align: center;
-    font-size: 0.75rem;
-    color: #8b949e;
-    padding-bottom: 0.25rem;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+    padding-bottom: 4px;
 }
 
 .monthCell {
     aspect-ratio: 1;
     min-height: 40px;
-    border-radius: 8px;
-    border: 1px solid transparent;
-    color: #e6edf3;
+    border-radius: 12px;
+    border: none;
+    font-family: var(--font-display);
     font-weight: 600;
-    font-size: 0.9rem;
+    font-size: 15px;
     cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
 }
 
 /* Цветове и състояния */
 .empty {
-    background-color: #21262d;
+    background-color: var(--surface-container);
+    color: var(--on-surface);
 }
 
 .green {
-    background-color: #2ea043;
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
 }
 
 .red {
-    background-color: #da3633;
+    background-color: var(--tertiary-container);
+    color: var(--on-tertiary-container);
 }
 
 .neutral {
-    background-color: #6e7681;
+    background-color: var(--surface-dim);
+    color: var(--on-surface);
 }
 
 .future {
-    opacity: 0.3;
+    opacity: 0.35;
     cursor: not-allowed;
 }
 
 .today {
-    outline: 1.5px dashed #8b949e;
-    outline-offset: 1px;
+    outline: 1.5px dashed var(--outline);
+    outline-offset: -2px;
 }
 
 .selected {
-    border-color: #ffffff;
-    box-shadow: 0 0 0 1px #ffffff;
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+}
+
+.monthCell.selected {
+    background-color: var(--secondary);
+    color: var(--on-secondary);
+    box-shadow: 0 0 0 2px var(--surface-container-lowest), 0 0 0 4px var(--primary);
+    outline: none;
 }
 
 @media (min-width: 640px) {
     .container {
-        padding: 1.25rem;
-    }
-
-    .stats {
-        width: auto;
-        padding-top: 0;
+        padding: 20px;
     }
 }

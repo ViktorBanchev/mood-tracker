@@ -1,72 +1,167 @@
 .wrapper {
-    min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: #0d1117;
-    color: #e6edf3;
-    padding: 1rem;
+    background-color: var(--surface);
+    padding: 16px;
+}
+
+.container {
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.brandPill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: var(--surface-container-low);
+    padding: 8px 16px;
+    border-radius: 9999px;
+}
+
+.dotGreen,
+.dotRed {
+    width: 9px;
+    height: 9px;
+    border-radius: 9999px;
+}
+
+.dotGreen {
+    background-color: var(--secondary);
+}
+
+.dotRed {
+    background-color: var(--tertiary);
+}
+
+.brandText {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--on-surface);
 }
 
 .card {
     width: 100%;
-    max-width: 360px;
-    background-color: #161b22;
-    border: 1px solid #30363d;
-    border-radius: 8px;
-    padding: 2rem;
+    background-color: var(--surface-container-lowest);
+    border-radius: 24px;
+    padding: 28px 24px;
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 18px;
+}
+
+.header {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
 }
 
 .title {
-    margin: 0 0 0.5rem;
-    font-size: 1.4rem;
-    text-align: center;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.subtitle {
+    font-size: 13px;
+    color: var(--on-surface-variant);
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
 }
 
 .label {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
-    font-size: 0.9rem;
-    color: #8b949e;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--on-surface);
 }
 
-.input {
-    padding: 0.6rem 0.75rem;
-    border-radius: 6px;
-    border: 1px solid #30363d;
-    background-color: #0d1117;
-    color: #e6edf3;
-    font-size: 0.95rem;
+.input,
+.passwordInput {
+    width: 100%;
+    background-color: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
+    border-radius: 12px;
+    padding: 11px 14px;
+    color: var(--on-surface);
+    font-size: 15px;
 }
 
-.input:focus {
+.input::placeholder,
+.passwordInput::placeholder {
+    color: var(--outline);
+}
+
+.input:focus,
+.passwordInput:focus {
     outline: none;
-    border-color: #2f81f7;
+    border-color: var(--primary);
+    background-color: var(--surface-container-lowest);
+}
+
+.passwordWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.passwordInput {
+    padding-right: 42px;
+}
+
+.eyeBtn {
+    position: absolute;
+    right: 8px;
+    background: none;
+    border: none;
+    color: var(--on-surface-variant);
+    font-size: 16px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .error {
     margin: 0;
-    color: #f85149;
-    font-size: 0.85rem;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background-color: var(--error-container);
+    color: var(--on-error-container);
+    font-size: 13px;
+    font-weight: 500;
 }
 
 .submitBtn {
-    margin-top: 0.5rem;
-    padding: 0.65rem;
+    margin-top: 4px;
+    padding: 12px;
+    min-height: 44px;
     border: none;
-    border-radius: 6px;
-    background-color: #238636;
-    color: #ffffff;
+    border-radius: 9999px;
+    background-color: var(--secondary);
+    color: var(--on-secondary);
     font-weight: 600;
+    font-size: 15px;
     cursor: pointer;
-}
-
-.submitBtn:hover:not(:disabled) {
-    background-color: #2ea043;
+    transition: opacity 120ms ease-out;
 }
 
 .submitBtn:disabled {
@@ -74,15 +169,17 @@
     cursor: not-allowed;
 }
 
-.switchBtn {
+.switchLink {
     background: none;
     border: none;
-    color: #58a6ff;
-    font-size: 0.85rem;
+    color: var(--primary);
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
-    padding: 0.25rem;
+    padding: 4px;
+    text-align: center;
 }
 
-.switchBtn:hover {
+.switchLink:hover {
     text-decoration: underline;
 }

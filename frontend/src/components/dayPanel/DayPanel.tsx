@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api } from '../../api/client';
-import type { DayColor, DayDetails, Sentiment } from '../../types/models';
+import type { DayColor, DayDetails } from '../../types/models';
+import { getTodayStr } from '../../utils/dateUtils';
 import styles from './DayPanel.module.css';
 
 interface DayPanelProps {
@@ -8,186 +9,228 @@ interface DayPanelProps {
     onDataChanged: () => void;
 }
 
+const COLOR_OPTIONS: { value: DayColor | null; label: string }[] = [
+    { value: null, label: 'Авто' },
+    { value: 'green', label: 'Зелен' },
+    { value: 'red', label: 'Червен' },
+    { value: 'neutral', label: 'Неутрален' },
+];
+
 export function DayPanel({ date, onDataChanged }: DayPanelProps) {
     const [details, setDetails] = useState<DayDetails | null>(null);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(false);
 
     const [title, setTitle] = useState('');
-    const [sentiment, setSentiment] = useState<Sentiment>('green');
-    const [isAdding, setIsAdding] = useState(false);
+    const [sentiment, setSentiment] = useState<'green' | 'red'>('green');
+    const [submitting, setSubmitting] = useState(false);
 
-    const [noteDraft, setNoteDraft] = useState('');
+    const [note, setNote] = useState('');
     const [savingNote, setSavingNote] = useState(false);
 
-    async function loadDay() {
-        setLoading(true);
-        try {
-            const data = await api.getDay(date);
-            setDetails(data);
-            setNoteDraft(data.note ?? '');
-        } finally {
-            setLoading(false);
-        }
-    }
+    const isToday = date === getTodayStr();
 
     useEffect(() => {
-        loadDay();
+        let active = true;
+        setLoading(true);
+        api
+            .getDay(date)
+            .then((data) => {
+                if (!active) return;
+                setDetails(data);
+                setNote(data.note ?? '');
+            })
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+
+        return () => {
+            active = false;
+        };
     }, [date]);
 
-    async function handleAddMoment(e: React.SyntheticEvent<HTMLFormElement>) {
+    const handleAddMoment = async (e: FormEvent) => {
         e.preventDefault();
-        const trimmed = title.trim();
-        if (!trimmed || isAdding) return;
-
-        setIsAdding(true);
+        if (!title.trim() || submitting) return;
+        setSubmitting(true);
         try {
-            await api.addMoment(date, trimmed, sentiment);
-            setTitle(''); // изчистваме само текста, sentiment остава какъвто е избран!
-            await loadDay();
+            await api.addMoment(date, title.trim(), sentiment);
+            setTitle('');
+            const updated = await api.getDay(date);
+            setDetails(updated);
             onDataChanged();
         } finally {
-            setIsAdding(false);
+            setSubmitting(false);
         }
-    }
+    };
 
-    async function handleDeleteMoment(momentId: string) {
-        await api.deleteMoment(momentId);
-        await loadDay();
+    const handleDeleteMoment = async (id: string) => {
+        await api.deleteMoment(id);
+        const updated = await api.getDay(date);
+        setDetails(updated);
         onDataChanged();
-    }
+    };
 
-    async function handleColorChange(manualColor: DayColor | null) {
-        await api.patchDay(date, { manualColor });
-        await loadDay();
+    const handleColorChange = async (manualColor: DayColor | null) => {
+        if (!details) return;
+        await api.patchDay(date, {
+            manualColor: manualColor,
+            note: details.note,
+        });
+        const updated = await api.getDay(date);
+        setDetails(updated);
         onDataChanged();
-    }
+    };
 
-    async function handleSaveNote() {
+    const handleSaveNote = async () => {
+        if (!details || savingNote) return;
         setSavingNote(true);
         try {
-            await api.patchDay(date, { note: noteDraft.trim() || null });
-            await loadDay();
+            await api.patchDay(date, {
+                manualColor: details.manualColor,
+                note: note.trim() ? note : null,
+            });
+            const updated = await api.getDay(date);
+            setDetails(updated);
+            onDataChanged();
         } finally {
             setSavingNote(false);
         }
-    }
-
-    if (loading || !details) {
-        return <aside className={styles.panel}>Зареждане на деня...</aside>;
-    }
-
-    const colorOptions: { label: string; value: DayColor | null }[] = [
-        { label: 'Авто', value: null },
-        { label: 'Зелен', value: 'green' },
-        { label: 'Червен', value: 'red' },
-        { label: 'Неутрален', value: 'neutral' },
-    ];
+    };
 
     return (
         <aside className={styles.panel}>
-            <h2 className={styles.dateTitle}>{date}</h2>
-
-            <div className={styles.section}>
-                <span className={styles.sectionLabel}>Цвят на деня:</span>
-                <div className={styles.colorRow}>
-                    {colorOptions.map((opt) => (
-                        <button
-                            key={opt.label}
-                            type="button"
-                            onClick={() => handleColorChange(opt.value)}
-                            className={`${styles.colorBtn} ${details.manualColor === opt.value ? styles.activeColorBtn : ''
-                                }`}
-                        >
-                            {opt.label}
-                        </button>
-                    ))}
-                </div>
+            <div className={styles.headerRow}>
+                <h2 className={styles.dateTitle}>{date}</h2>
+                {isToday && <span className={styles.todayPill}>Днес</span>}
             </div>
 
-            <form onSubmit={handleAddMoment} className={styles.addForm}>
-                <input
-                    type="text"
-                    required
-                    maxLength={255}
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="Какво се случи през деня?"
-                    className={styles.input}
-                />
-                <div className={styles.addControls}>
-                    <div className={styles.sentimentToggle}>
-                        <button
-                            type="button"
-                            onClick={() => setSentiment('green')}
-                            className={`${styles.sentimentBtn} ${sentiment === 'green' ? styles.activeGreen : ''
-                                }`}
-                        >
-                            + Зелен
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSentiment('red')}
-                            className={`${styles.sentimentBtn} ${sentiment === 'red' ? styles.activeRed : ''
-                                }`}
-                        >
-                            - Червен
-                        </button>
+            {loading || !details ? (
+                <p className={styles.muted}>Зареждане на деня...</p>
+            ) : (
+                <>
+                    <div className={styles.section}>
+                        <span className={styles.sectionLabel}>Цвят на деня</span>
+                        <div className={styles.colorRow}>
+                            {COLOR_OPTIONS.map((opt) => {
+                                const isSelected = details.manualColor === opt.value;
+                                return (
+                                    <button
+                                        key={opt.label}
+                                        type="button"
+                                        onClick={() => handleColorChange(opt.value)}
+                                        className={`${styles.colorBtn} ${isSelected ? styles.activeColorBtn : ''}`}
+                                    >
+                                        {opt.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
 
-                    <button type="submit" disabled={isAdding} className={styles.addBtn}>
-                        {isAdding ? '...' : 'Добави'}
-                    </button>
-                </div>
-            </form>
-
-            <div className={styles.section}>
-                <span className={styles.sectionLabel}>
-                    Моменти ({details.moments.length})
-                </span>
-                {details.moments.length === 0 ? (
-                    <p className={styles.muted}>Няма записани моменти за този ден.</p>
-                ) : (
-                    <ul className={styles.momentList}>
-                        {details.moments.map((m) => (
-                            <li
-                                key={m.id}
-                                className={`${styles.momentItem} ${m.sentiment === 'green' ? styles.momentGreen : styles.momentRed
-                                    }`}
+                    <form onSubmit={handleAddMoment} className={styles.addForm}>
+                        <input
+                            type="text"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder="Какво се случи през деня?"
+                            maxLength={255}
+                            className={styles.input}
+                        />
+                        <div className={styles.addControls}>
+                            <div
+                                className={styles.sentimentToggle}
+                                role="group"
+                                aria-label="Тип момент"
                             >
-                                <span>{m.title}</span>
                                 <button
                                     type="button"
-                                    onClick={() => handleDeleteMoment(m.id)}
-                                    className={styles.deleteBtn}
-                                    title="Изтрий"
+                                    onClick={() => setSentiment('green')}
+                                    className={`${styles.sentimentBtn} ${sentiment === 'green' ? styles.activeGreen : ''}`}
                                 >
-                                    ×
+                                    + Зелен
                                 </button>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setSentiment('red')}
+                                    className={`${styles.sentimentBtn} ${sentiment === 'red' ? styles.activeRed : ''}`}
+                                >
+                                    - Червен
+                                </button>
+                            </div>
+                            <button
+                                type="submit"
+                                disabled={submitting || !title.trim()}
+                                className={styles.addBtn}
+                            >
+                                Добави
+                            </button>
+                        </div>
+                    </form>
 
-            <div className={styles.section}>
-                <span className={styles.sectionLabel}>Бележка за деня</span>
-                <textarea
-                    rows={3}
-                    maxLength={1000}
-                    value={noteDraft}
-                    onChange={(e) => setNoteDraft(e.target.value)}
-                    placeholder="Кратко обобщение..."
-                    className={styles.textarea}
-                />
-                <button
-                    type="button"
-                    onClick={handleSaveNote}
-                    disabled={savingNote}
-                    className={styles.saveNoteBtn}
-                >
-                    {savingNote ? 'Запис...' : 'Запази бележката'}
-                </button>
-            </div>
+                    <div className={styles.section}>
+                        <span className={styles.sectionLabel}>
+                            Моменти ({details.moments.length})
+                        </span>
+                        {details.moments.length === 0 ? (
+                            <p className={styles.muted}>Няма записани моменти за този ден.</p>
+                        ) : (
+                            <ul className={styles.momentList}>
+                                {details.moments.map((m) => (
+                                    <li
+                                        key={m.id}
+                                        className={`${styles.momentItem} ${m.sentiment === 'green'
+                                                ? styles.momentGreen
+                                                : styles.momentRed
+                                            }`}
+                                    >
+                                        <div className={styles.momentContent}>
+                                            <span
+                                                className={`${styles.momentDot} ${m.sentiment === 'green'
+                                                        ? styles.dotGreen
+                                                        : styles.dotRed
+                                                    }`}
+                                            />
+                                            <span>{m.title}</span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDeleteMoment(m.id)}
+                                            className={styles.deleteBtn}
+                                            aria-label="Изтрий момент"
+                                        >
+                                            ×
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+
+                    <hr className={styles.divider} />
+
+                    <div className={styles.section}>
+                        <label htmlFor="day-note" className={styles.sectionLabel}>
+                            Бележка за деня
+                        </label>
+                        <textarea
+                            id="day-note"
+                            rows={3}
+                            value={note}
+                            onChange={(e) => setNote(e.target.value)}
+                            placeholder="Кратко обобщение..."
+                            className={styles.textarea}
+                        />
+                        <button
+                            type="button"
+                            onClick={handleSaveNote}
+                            disabled={savingNote}
+                            className={styles.saveNoteBtn}
+                        >
+                            {savingNote ? 'Запазване...' : 'Запази бележката'}
+                        </button>
+                    </div>
+                </>
+            )}
         </aside>
     );
 }
