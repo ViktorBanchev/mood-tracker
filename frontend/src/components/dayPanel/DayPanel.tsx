@@ -13,6 +13,7 @@ import styles from './DayPanel.module.css';
 
 interface DayPanelProps {
     date: string;
+    summary?: DaySummary;
     onDataChanged: () => void;
     onOptimisticDayUpdate: (summary: DaySummary) => void;
 }
@@ -42,6 +43,7 @@ export function DayPanel({
     date,
     onDataChanged,
     onOptimisticDayUpdate,
+    summary,
 }: DayPanelProps) {
     const [details, setDetails] = useState<DayDetails | null>(null);
     const [loading, setLoading] = useState(false);
@@ -133,7 +135,23 @@ export function DayPanel({
             setDetails(cached);
             setNoteDraft(cached.note ?? '');
             setLoading(false);
+        } else if (!summary) {
+            // Денят няма запис в календара -> показваме празен ден мигновено (0 ms),
+            // докато getDay() провери във фонов режим дали има само бележка
+            const emptyPlaceholder: DayDetails = {
+                id: `temp-day-${date}`,
+                date,
+                manualColor: null,
+                note: null,
+                moments: [],
+            };
+            setDetails(emptyPlaceholder);
+            setNoteDraft('');
+            setLoading(false);
         } else {
+            // Денят има моменти в календара, но още не е кеширан -> чистим стария ден
+            setDetails(null);
+            setNoteDraft('');
             setLoading(true);
         }
 

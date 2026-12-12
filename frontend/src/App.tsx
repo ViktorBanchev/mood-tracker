@@ -178,6 +178,7 @@ export function App() {
 
         <DayPanel
           date={selectedDate}
+          summary={daysByDate[selectedDate]}
           onDataChanged={loadYearDays}
           onOptimisticDayUpdate={handleOptimisticDayUpdate}
         />
