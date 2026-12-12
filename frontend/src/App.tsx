@@ -44,7 +44,19 @@ export function App() {
   }
 
   if (checkingAuth) {
-    return <div style={{ color: '#e6edf3', padding: '2rem' }}>Зареждане...</div>;
+    return (
+      <div
+        style={{
+          minHeight: '100svh',
+          display: 'grid',
+          placeItems: 'center',
+          backgroundColor: 'var(--surface)',
+          color: 'var(--on-surface-variant)',
+        }}
+      >
+        Зареждане...
+      </div>
+    );
   }
 
   if (!user) {
@@ -54,21 +66,60 @@ export function App() {
   return (
     <div
       style={{
-        minHeight: '100vh',
-        backgroundColor: '#0d1117',
-        color: '#e6edf3',
-        padding: '0.75rem',
+        minHeight: '100svh',
+        backgroundColor: 'var(--surface)',
+        color: 'var(--on-surface)',
+        padding: '16px',
       }}
     >
-      <div style={{ maxWidth: '1100px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-          <h1 style={{ margin: 0, fontSize: '1.15rem' }}>Moment Tracker</h1>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+      <div
+        style={{
+          maxWidth: '480px',
+          margin: '0 auto',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '14px',
+        }}
+      >
+        <header
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '2px 4px',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span
               style={{
-                color: '#8b949e',
-                fontSize: '0.85rem',
-                maxWidth: '150px',
+                width: '10px',
+                height: '10px',
+                borderRadius: '9999px',
+                backgroundColor: 'var(--secondary)',
+                flexShrink: 0,
+              }}
+            />
+            <h1
+              style={{
+                margin: 0,
+                fontFamily: 'var(--font-display)',
+                fontSize: '20px',
+                fontWeight: 600,
+                color: 'var(--on-surface)',
+                letterSpacing: '-0.2px',
+              }}
+            >
+              Moment Tracker
+            </h1>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span
+              style={{
+                color: 'var(--on-surface-variant)',
+                fontSize: '13px',
+                maxWidth: '135px',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
                 whiteSpace: 'nowrap',
@@ -79,12 +130,14 @@ export function App() {
             <button
               onClick={handleLogout}
               style={{
-                background: '#21262d',
-                border: '1px solid #30363d',
-                color: '#e6edf3',
-                borderRadius: '8px',
-                minHeight: '36px',
-                padding: '0.35rem 0.75rem',
+                backgroundColor: 'var(--surface-container)',
+                border: 'none',
+                color: 'var(--on-surface)',
+                borderRadius: '9999px',
+                minHeight: '32px',
+                padding: '4px 12px',
+                fontSize: '13px',
+                fontWeight: 600,
                 cursor: 'pointer',
               }}
             >
