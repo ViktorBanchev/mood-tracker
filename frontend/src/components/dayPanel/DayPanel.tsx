@@ -400,9 +400,16 @@ export function DayPanel({
                     <hr className={styles.divider} />
 
                     <div className={styles.section}>
-                        <label htmlFor="day-note" className={styles.sectionLabel}>
-                            Бележка за деня
-                        </label>
+                        <div className={styles.noteHeader}>
+                            <label htmlFor="day-note" className={styles.sectionLabel}>
+                                Бележка за деня
+                            </label>
+                            {noteStatus !== 'idle' && (
+                                <span className={styles.noteStatus}>
+                                    {noteStatus === 'saving' ? 'Запазване...' : 'Запазено ✓'}
+                                </span>
+                            )}
+                        </div>
                         <textarea
                             id="day-note"
                             rows={3}
@@ -411,21 +418,10 @@ export function DayPanel({
                                 setNoteDraft(e.target.value);
                                 if (noteStatus === 'saved') setNoteStatus('idle');
                             }}
+                            onBlur={() => details && persistNote(date, details, noteDraft)}
                             placeholder="Кратко обобщение..."
                             className={styles.textarea}
                         />
-                        <button
-                            type="button"
-                            onClick={() => details && persistNote(date, details, noteDraft)}
-                            disabled={noteStatus === 'saving'}
-                            className={styles.saveNoteBtn}
-                        >
-                            {noteStatus === 'saving'
-                                ? 'Запазване...'
-                                : noteStatus === 'saved'
-                                    ? 'Запазено ✓'
-                                    : 'Запази бележката'}
-                        </button>
                     </div>
                 </>
             )}
