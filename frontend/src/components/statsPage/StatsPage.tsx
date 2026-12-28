@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client';
 import type { DaySummary } from '../../types/models';
 import { getTodayStr, MONTH_NAMES, toDateStr } from '../../utils/dateUtils';
+import type { PeriodPreset, StatsFilterState } from '../../utils/navState';
 import {
     computePeriodStats,
     formatCompactDate,
@@ -12,9 +13,11 @@ import {
 } from '../../utils/statsUtils';
 import styles from './StatsPage.module.css';
 
-type PeriodPreset = '7d' | '30d' | 'month' | 'year' | 'all' | 'custom';
-
 interface StatsPageProps {
+    filter: StatsFilterState;
+    onFilterChange: (updater: (prev: StatsFilterState) => StatsFilterState) => void;
+    cache: Record<string, DaySummary[]>;
+    onCacheUpdate: (key: string, data: DaySummary[]) => void;
     onJumpToDate: (date: string) => void;
 }
 
@@ -39,23 +42,25 @@ function formatStreakRange(streak: StreakInfo): string | null {
     return `${formatCompactDate(streak.startDate)} – ${formatCompactDate(streak.endDate)}`;
 }
 
-export function StatsPage({ onJumpToDate }: StatsPageProps) {
+export function StatsPage({
+    filter,
+    onFilterChange,
+    cache,
+    onCacheUpdate,
+    onJumpToDate,
+}: StatsPageProps) {
     const today = getTodayStr();
     const currentYear = Number(today.slice(0, 4));
     const currentMonth = Number(today.slice(5, 7)) - 1;
 
-    const [preset, setPreset] = useState<PeriodPreset>('30d');
-    const [selectedYear, setSelectedYear] = useState<number>(currentYear);
-    const [selectedMonthYear, setSelectedMonthYear] = useState<number>(currentYear);
-    const [selectedMonth, setSelectedMonth] = useState<number>(currentMonth);
-    const [customFrom, setCustomFrom] = useState<string>(() => shiftDateStr(today, -29));
-    const [customTo, setCustomTo] = useState<string>(today);
-
-    const [days, setDays] = useState<DaySummary[]>([]);
-    const [loading, setLoading] = useState<boolean>(true);
-    const [error, setError] = useState<string | null>(null);
-
-    const rangeCacheRef = useRef(new Map<string, DaySummary[]>());
+    const {
+        preset,
+        selectedYear,
+        selectedMonthYear,
+        selectedMonth,
+        customFrom,
+        customTo,
+    } = filter;
 
     const resolvedRange = useMemo(() => {
         switch (preset) {
@@ -87,21 +92,25 @@ export function StatsPage({ onJumpToDate }: StatsPageProps) {
         }
     }, [preset, today, selectedYear, selectedMonthYear, selectedMonth, customFrom, customTo]);
 
+    const currentCacheKey = resolvedRange.isAll
+        ? 'all'
+        : `${resolvedRange.from}..${resolvedRange.to}`;
+
+    const hasCached = Object.prototype.hasOwnProperty.call(cache, currentCacheKey);
+    const days = useMemo(
+        () => (hasCached ? cache[currentCacheKey] : []),
+        [hasCached, cache, currentCacheKey]
+    );
+    const [errorKey, setErrorKey] = useState<string | null>(null);
+
+    const error =
+        errorKey === currentCacheKey
+            ? 'Неуспешно зареждане на статистиката.'
+            : null;
+    const loading = !hasCached && error === null;
+
     useEffect(() => {
         let active = true;
-        const cacheKey = resolvedRange.isAll
-            ? 'all'
-            : `${resolvedRange.from}..${resolvedRange.to}`;
-
-        const cached = rangeCacheRef.current.get(cacheKey);
-        if (cached) {
-            setDays(cached);
-            setLoading(false);
-            setError(null);
-        } else {
-            setLoading(true);
-            setError(null);
-        }
 
         const requestPromise = resolvedRange.isAll
             ? api.getAllDays()
@@ -110,22 +119,18 @@ export function StatsPage({ onJumpToDate }: StatsPageProps) {
         requestPromise
             .then((data) => {
                 if (!active) return;
-                rangeCacheRef.current.set(cacheKey, data);
-                setDays(data);
-                setError(null);
+                setErrorKey((prev) => (prev === currentCacheKey ? null : prev));
+                onCacheUpdate(currentCacheKey, data);
             })
             .catch(() => {
                 if (!active) return;
-                setError('Неуспешно зареждане на статистиката.');
-            })
-            .finally(() => {
-                if (active) setLoading(false);
+                setErrorKey(currentCacheKey);
             });
 
         return () => {
             active = false;
         };
-    }, [resolvedRange]);
+    }, [resolvedRange, currentCacheKey, onCacheUpdate]);
 
     const effectiveBounds = useMemo(() => {
         if (!resolvedRange.isAll) {
@@ -160,14 +165,20 @@ export function StatsPage({ onJumpToDate }: StatsPageProps) {
         ) {
             return;
         }
-        setSelectedMonthYear(targetYear);
-        setSelectedMonth(targetMonth);
+        onFilterChange((prev) => ({
+            ...prev,
+            selectedMonthYear: targetYear,
+            selectedMonth: targetMonth,
+        }));
     }
 
     function handleYearStep(delta: -1 | 1) {
         const nextYear = selectedYear + delta;
         if (nextYear > currentYear) return;
-        setSelectedYear(nextYear);
+        onFilterChange((prev) => ({
+            ...prev,
+            selectedYear: nextYear,
+        }));
     }
 
     const isNextMonthDisabled =
@@ -207,7 +218,9 @@ export function StatsPage({ onJumpToDate }: StatsPageProps) {
                             type="button"
                             role="tab"
                             aria-selected={preset === opt.value}
-                            onClick={() => setPreset(opt.value)}
+                            onClick={() =>
+                                onFilterChange((prev) => ({ ...prev, preset: opt.value }))
+                            }
                             className={`${styles.presetBtn} ${preset === opt.value ? styles.activePresetBtn : ''}`}
                         >
                             {opt.label}
@@ -274,8 +287,11 @@ export function StatsPage({ onJumpToDate }: StatsPageProps) {
                                 onChange={(e) => {
                                     const val = e.target.value;
                                     if (!val) return;
-                                    setCustomFrom(val);
-                                    if (val > customTo) setCustomTo(val);
+                                    onFilterChange((prev) => ({
+                                        ...prev,
+                                        customFrom: val,
+                                        customTo: val > prev.customTo ? val : prev.customTo,
+                                    }));
                                 }}
                                 className={styles.dateInput}
                             />
@@ -291,8 +307,14 @@ export function StatsPage({ onJumpToDate }: StatsPageProps) {
                                     const val = e.target.value;
                                     if (!val) return;
                                     const clamped = val > today ? today : val;
-                                    setCustomTo(clamped);
-                                    if (clamped < customFrom) setCustomFrom(clamped);
+                                    onFilterChange((prev) => ({
+                                        ...prev,
+                                        customTo: clamped,
+                                        customFrom:
+                                            clamped < prev.customFrom
+                                                ? clamped
+                                                : prev.customFrom,
+                                    }));
                                 }}
                                 className={styles.dateInput}
                             />

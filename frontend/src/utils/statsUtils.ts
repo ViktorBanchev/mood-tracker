@@ -337,41 +337,84 @@ export function computePeriodStats(
     let bestWeekday: WeekdayStat | null = null;
     let toughestWeekday: WeekdayStat | null = null;
 
+    const getNetScore = (s: { green: number; red: number; total: number }) =>
+        s.total > 0 ? (s.green - s.red) / s.total : 0;
+
     for (const w of weekdayBuckets) {
         w.greenPct = w.total > 0 ? Math.round((w.green / w.total) * 100) : 0;
         if (w.total > 0) {
-            if (
-                !bestWeekday ||
-                w.greenPct > bestWeekday.greenPct ||
-                (w.greenPct === bestWeekday.greenPct && w.green > bestWeekday.green)
-            ) {
+            if (!bestWeekday) {
                 bestWeekday = w;
-            }
-        }
-        if (w.red > 0) {
-            const redRate = w.red / w.total;
-            const prevRate = toughestWeekday ? toughestWeekday.red / toughestWeekday.total : -1;
-            if (
-                !toughestWeekday ||
-                redRate > prevRate ||
-                (redRate === prevRate && w.red > toughestWeekday.red)
-            ) {
-                toughestWeekday = w;
+            } else {
+                const wNet = getNetScore(w);
+                const bNet = getNetScore(bestWeekday);
+                if (
+                    w.greenPct > bestWeekday.greenPct ||
+                    (w.greenPct === bestWeekday.greenPct && wNet > bNet) ||
+                    (w.greenPct === bestWeekday.greenPct &&
+                        wNet === bNet &&
+                        w.green > bestWeekday.green)
+                ) {
+                    bestWeekday = w;
+                }
             }
         }
     }
 
+    for (const w of weekdayBuckets) {
+        if (w.red === 0 || w === bestWeekday) continue;
+        if (!toughestWeekday) {
+            toughestWeekday = w;
+            continue;
+        }
+        const wNet = getNetScore(w);
+        const tNet = getNetScore(toughestWeekday);
+        const wRedRate = w.red / w.total;
+        const tRedRate = toughestWeekday.red / toughestWeekday.total;
+        const wGreenRate = w.green / w.total;
+        const tGreenRate = toughestWeekday.green / toughestWeekday.total;
+
+        if (
+            wNet < tNet ||
+            (wNet === tNet && wRedRate > tRedRate) ||
+            (wNet === tNet && wRedRate === tRedRate && wGreenRate < tGreenRate) ||
+            (wNet === tNet &&
+                wRedRate === tRedRate &&
+                wGreenRate === tGreenRate &&
+                w.red > toughestWeekday.red)
+        ) {
+            toughestWeekday = w;
+        }
+    }
+
+    const MIN_DAYS_FOR_BEST_MONTH = 5;
     const spansMultipleMonths = startDate.slice(0, 7) !== endDate.slice(0, 7);
     let bestMonth: MonthStat | null = null;
     if (spansMultipleMonths) {
+        const eligibleMonths: MonthStat[] = [];
         for (const m of monthMap.values()) {
             m.greenPct = m.total > 0 ? Math.round((m.green / m.total) * 100) : 0;
-            if (
-                !bestMonth ||
-                m.greenPct > bestMonth.greenPct ||
-                (m.greenPct === bestMonth.greenPct && m.green > bestMonth.green)
-            ) {
-                bestMonth = m;
+            if (m.total >= MIN_DAYS_FOR_BEST_MONTH) {
+                eligibleMonths.push(m);
+            }
+        }
+        if (eligibleMonths.length >= 2) {
+            for (const m of eligibleMonths) {
+                if (!bestMonth) {
+                    bestMonth = m;
+                    continue;
+                }
+                const mNet = getNetScore(m);
+                const bNet = getNetScore(bestMonth);
+                if (
+                    m.greenPct > bestMonth.greenPct ||
+                    (m.greenPct === bestMonth.greenPct && mNet > bNet) ||
+                    (m.greenPct === bestMonth.greenPct &&
+                        mNet === bNet &&
+                        m.green > bestMonth.green)
+                ) {
+                    bestMonth = m;
+                }
             }
         }
     }
