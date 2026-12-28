@@ -26,12 +26,38 @@ const patchDaySchema = z.object({
 export type PatchDayInput = z.infer<typeof patchDaySchema>;
 
 daysRouter.get('/', async (req: AuthRequest, res) => {
-    const year = Number(req.query.year) || new Date().getFullYear();
-    const startDate = `${year}-01-01`;
-    const endDate = `${year}-12-31`;
+    const isAll = req.query.all === 'true';
+    const rawFrom = typeof req.query.from === 'string' ? req.query.from : undefined;
+    const rawTo = typeof req.query.to === 'string' ? req.query.to : undefined;
 
-    const result = await pool.query<DaySummaryRow>(
-        `
+    let queryText: string;
+    let queryParams: (string | undefined)[];
+
+    if (isAll) {
+        queryText = `
+    SELECT
+      d.id,
+      d.date,
+      d.manual_color AS "manualColor",
+      COUNT(m.id) FILTER (WHERE m.sentiment = 'green')::int AS "greenCount",
+      COUNT(m.id) FILTER (WHERE m.sentiment = 'red')::int AS "redCount"
+    FROM days d
+    LEFT JOIN moments m ON m.day_id = d.id
+    WHERE d.user_id = $1
+    GROUP BY d.id
+    ORDER BY d.date ASC
+    `;
+        queryParams = [req.userId];
+    } else if (rawFrom || rawTo) {
+        const parsedFrom = dateParamSchema.safeParse(rawFrom);
+        const parsedTo = dateParamSchema.safeParse(rawTo);
+        if (!parsedFrom.success || !parsedTo.success) {
+            return res.status(400).json({ error: 'Invalid from/to date format' });
+        }
+        if (parsedFrom.data > parsedTo.data) {
+            return res.status(400).json({ error: 'from date must be <= to date' });
+        }
+        queryText = `
     SELECT
       d.id,
       d.date,
@@ -43,9 +69,29 @@ daysRouter.get('/', async (req: AuthRequest, res) => {
     WHERE d.user_id = $1 AND d.date BETWEEN $2 AND $3
     GROUP BY d.id
     ORDER BY d.date ASC
-    `,
-        [req.userId, startDate, endDate]
-    );
+    `;
+        queryParams = [req.userId, parsedFrom.data, parsedTo.data];
+    } else {
+        const year = Number(req.query.year) || new Date().getFullYear();
+        const startDate = `${year}-01-01`;
+        const endDate = `${year}-12-31`;
+        queryText = `
+    SELECT
+      d.id,
+      d.date,
+      d.manual_color AS "manualColor",
+      COUNT(m.id) FILTER (WHERE m.sentiment = 'green')::int AS "greenCount",
+      COUNT(m.id) FILTER (WHERE m.sentiment = 'red')::int AS "redCount"
+    FROM days d
+    LEFT JOIN moments m ON m.day_id = d.id
+    WHERE d.user_id = $1 AND d.date BETWEEN $2 AND $3
+    GROUP BY d.id
+    ORDER BY d.date ASC
+    `;
+        queryParams = [req.userId, startDate, endDate];
+    }
+
+    const result = await pool.query<DaySummaryRow>(queryText, queryParams);
 
     const days: DaySummary[] = result.rows.map((row) => {
         let resolvedColor: 'green' | 'red' | 'neutral' = 'neutral';
