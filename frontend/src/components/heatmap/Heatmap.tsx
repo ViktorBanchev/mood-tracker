@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { type DaySummary } from '../../types/models';
 import {
     buildMonthCells,
@@ -8,11 +8,16 @@ import {
     MONTH_NAMES,
     WEEKDAY_NAMES,
 } from '../../utils/dateUtils';
+import type { CalendarView } from '../../utils/navState';
 import styles from './Heatmap.module.css';
 
 interface HeatmapProps {
     year: number;
     onYearChange: (year: number) => void;
+    view: CalendarView;
+    onViewChange: (view: CalendarView) => void;
+    month: number;
+    onMonthChange: (month: number) => void;
     daysByDate: Record<string, DaySummary>;
     selectedDate: string;
     onSelectDate: (date: string) => void;
@@ -26,13 +31,14 @@ const SHORT_MONTHS = [
 export function Heatmap({
     year,
     onYearChange,
+    view,
+    onViewChange,
+    month,
+    onMonthChange,
     daysByDate,
     selectedDate,
     onSelectDate,
 }: HeatmapProps) {
-    const [view, setView] = useState<'year' | 'month'>('year');
-    const [month, setMonth] = useState<number>(() => Number(selectedDate.slice(5, 7)) - 1);
-
     const scrollContainerRef = useRef<HTMLDivElement | null>(null);
     const targetCellRef = useRef<HTMLButtonElement | null>(null);
 
@@ -102,7 +108,7 @@ export function Heatmap({
         onYearChange(newYear);
 
         if (newYear === currentYear) {
-            setMonth(currentMonth);
+            onMonthChange(currentMonth);
             onSelectDate(today);
         } else {
             const currentSelectedDay = Number(selectedDate.slice(8, 10));
@@ -129,7 +135,7 @@ export function Heatmap({
         if (targetYear !== year) {
             onYearChange(targetYear);
         }
-        setMonth(targetMonth);
+        onMonthChange(targetMonth);
 
         if (targetYear === currentYear && targetMonth === currentMonth) {
             onSelectDate(today);
@@ -158,8 +164,12 @@ export function Heatmap({
     const isNextMonthDisabled =
         year > currentYear || (year === currentYear && month >= currentMonth);
 
-    // Кой ден да центрираме при хоризонталния скрол (ако сме в текущата година - днес, иначе избрания)
-    const scrollTargetDate = year === currentYear ? today : selectedDate;
+    // Кой ден да центрираме при хоризонталния скрол
+    const scrollTargetDate = selectedDate.startsWith(`${year}-`)
+        ? selectedDate
+        : year === currentYear
+            ? today
+            : `${year}-01-01`;
 
     return (
         <section className={styles.container}>
@@ -189,7 +199,7 @@ export function Heatmap({
                     <button
                         type="button"
                         className={`${styles.toggleBtn} ${view === 'year' ? styles.activeToggle : ''}`}
-                        onClick={() => setView('year')}
+                        onClick={() => onViewChange('year')}
                     >
                         Година
                     </button>
@@ -197,8 +207,8 @@ export function Heatmap({
                         type="button"
                         className={`${styles.toggleBtn} ${view === 'month' ? styles.activeToggle : ''}`}
                         onClick={() => {
-                            setMonth(Number(selectedDate.slice(5, 7)) - 1);
-                            setView('month');
+                            onMonthChange(Number(selectedDate.slice(5, 7)) - 1);
+                            onViewChange('month');
                         }}
                     >
                         Месец
