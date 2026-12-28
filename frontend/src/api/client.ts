@@ -37,6 +37,9 @@ export const api = {
     logout: () => request<void>('/api/auth/logout', { method: 'POST' }),
 
     getYearDays: (year: number) => request<DaySummary[]>(`/api/days?year=${year}`),
+    getDaysRange: (from: string, to: string) =>
+        request<DaySummary[]>(`/api/days?from=${from}&to=${to}`),
+    getAllDays: () => request<DaySummary[]>('/api/days?all=true'),
     getDay: (date: string) => request<DayDetails>(`/api/days/${date}`),
     addMoment: (date: string, title: string, sentiment: Sentiment) =>
         request<Moment>(`/api/days/${date}/moments`, {

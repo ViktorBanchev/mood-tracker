@@ -3,6 +3,7 @@ import { api } from './api/client';
 import { AuthForm } from './components/authForm/AuthForm';
 import { DayPanel } from './components/dayPanel/DayPanel';
 import { Heatmap } from './components/heatmap/Heatmap';
+import { StatsPage } from './components/statsPage/StatsPage';
 import { type DaySummary, type User } from './types/models';
 import { getTodayStr } from './utils/dateUtils';
 
@@ -10,6 +11,7 @@ export function App() {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
+  const [activeTab, setActiveTab] = useState<'calendar' | 'stats'>('calendar');
   const [year, setYear] = useState<number>(() => new Date().getFullYear());
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayStr());
   const [yearDays, setYearDays] = useState<DaySummary[]>([]);
@@ -63,6 +65,16 @@ export function App() {
     await api.logout();
     setUser(null);
     setYearDays([]);
+    setActiveTab('calendar');
+  }
+
+  function handleJumpToDate(date: string) {
+    const targetYear = Number(date.slice(0, 4));
+    if (targetYear !== year) {
+      setYear(targetYear);
+    }
+    setSelectedDate(date);
+    setActiveTab('calendar');
   }
 
   if (checkingAuth) {
@@ -168,20 +180,73 @@ export function App() {
           </div>
         </header>
 
-        <Heatmap
-          year={year}
-          onYearChange={setYear}
-          daysByDate={daysByDate}
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-        />
+        <nav
+          aria-label="Навигация"
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            backgroundColor: 'var(--surface-container)',
+            borderRadius: '9999px',
+            padding: '3px',
+            gap: '3px',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setActiveTab('calendar')}
+            style={{
+              background: activeTab === 'calendar' ? 'var(--primary)' : 'none',
+              color: activeTab === 'calendar' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
+              border: 'none',
+              borderRadius: '9999px',
+              minHeight: '36px',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'background-color 120ms ease-out, color 120ms ease-out',
+            }}
+          >
+            Календар
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('stats')}
+            style={{
+              background: activeTab === 'stats' ? 'var(--primary)' : 'none',
+              color: activeTab === 'stats' ? 'var(--on-primary)' : 'var(--on-surface-variant)',
+              border: 'none',
+              borderRadius: '9999px',
+              minHeight: '36px',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'background-color 120ms ease-out, color 120ms ease-out',
+            }}
+          >
+            Преглед
+          </button>
+        </nav>
 
-        <DayPanel
-          date={selectedDate}
-          summary={daysByDate[selectedDate]}
-          onDataChanged={loadYearDays}
-          onOptimisticDayUpdate={handleOptimisticDayUpdate}
-        />
+        {activeTab === 'calendar' ? (
+          <>
+            <Heatmap
+              year={year}
+              onYearChange={setYear}
+              daysByDate={daysByDate}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+            />
+
+            <DayPanel
+              date={selectedDate}
+              summary={daysByDate[selectedDate]}
+              onDataChanged={loadYearDays}
+              onOptimisticDayUpdate={handleOptimisticDayUpdate}
+            />
+          </>
+        ) : (
+          <StatsPage onJumpToDate={handleJumpToDate} />
+        )}
       </div>
     </div>
   );

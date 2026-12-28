@@ -1,0 +1,701 @@
+.page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.card {
+    background-color: var(--surface-container-lowest);
+    border-radius: 20px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.cardHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cardTitle {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.sectionTitle {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.daysCountPill {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 9999px;
+}
+
+/* Избор на период (3x2 pill tray) */
+.presetGrid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background-color: var(--surface-container);
+    border-radius: 18px;
+    padding: 4px;
+    gap: 4px;
+}
+
+.presetBtn {
+    background: none;
+    border: none;
+    color: var(--on-surface-variant);
+    border-radius: 9999px;
+    min-height: 34px;
+    padding: 6px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.presetBtn:hover:not(.activePresetBtn) {
+    background-color: var(--surface-container-high);
+    color: var(--on-surface);
+}
+
+.activePresetBtn {
+    background-color: var(--primary);
+    color: var(--on-primary);
+}
+
+/* Stepper за месец / година */
+.stepperRow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: var(--surface-container-low);
+    border-radius: 9999px;
+    padding: 4px 6px;
+}
+
+.stepperTitle {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.navBtn {
+    background-color: var(--surface-container);
+    border: none;
+    color: var(--on-surface);
+    border-radius: 9999px;
+    width: 34px;
+    height: 34px;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.navBtn:hover:not(:disabled) {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+}
+
+.navBtn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+/* Custom range inputs */
+.customRangeRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.dateField {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.dateFieldLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+    padding-left: 4px;
+}
+
+.dateInput {
+    background-color: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
+    border-radius: 14px;
+    color: var(--on-surface);
+    padding: 10px 12px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    width: 100%;
+    transition: border-color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.dateInput:focus {
+    outline: none;
+    border-color: var(--primary);
+    background-color: var(--surface-container-lowest);
+}
+
+.rangeSubtitle {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--surface-container);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--on-surface-variant);
+}
+
+.rangeSubtitle > span:first-child {
+    font-family: var(--font-mono);
+}
+
+.muted {
+    font-size: 13px;
+    color: var(--on-surface-variant);
+}
+
+.errorText {
+    font-size: 13px;
+    color: var(--error);
+    font-weight: 500;
+}
+
+.emptyState {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: center;
+    padding: 16px 8px;
+}
+
+.emptyTitle {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+/* Verdict badge */
+.verdictPill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 12px;
+    border-radius: 9999px;
+}
+
+.verdictGreen {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+}
+
+.verdictRed {
+    background-color: var(--tertiary-container);
+    color: var(--on-tertiary-container);
+}
+
+.verdictNeutral {
+    background-color: var(--surface-container);
+    color: var(--on-surface-variant);
+}
+
+/* Stacked proportional bars */
+.stackedBar {
+    display: flex;
+    height: 14px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background-color: var(--surface-container);
+    gap: 2px;
+}
+
+.stackedBarThin {
+    display: flex;
+    height: 10px;
+    border-radius: 9999px;
+    overflow: hidden;
+    background-color: var(--surface-container);
+    gap: 2px;
+}
+
+.barSegment {
+    height: 100%;
+    transition: width 240ms ease-out;
+}
+
+.barGreen {
+    background-color: color-mix(in srgb, var(--secondary) 82%, var(--surface-container-lowest));
+}
+
+.barNeutral {
+    background-color: color-mix(in srgb, var(--outline) 70%, var(--surface-container-lowest));
+}
+
+.barRed {
+    background-color: color-mix(in srgb, var(--tertiary) 82%, var(--surface-container-lowest));
+}
+
+/* 3 color breakdown tiles */
+.colorTiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.colorTile {
+    border-radius: 16px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.tileGreen {
+    background-color: color-mix(in srgb, var(--secondary) 14%, var(--surface-container-lowest));
+}
+
+.tileNeutral {
+    background-color: var(--surface-container-low);
+}
+
+.tileRed {
+    background-color: color-mix(in srgb, var(--tertiary) 14%, var(--surface-container-lowest));
+}
+
+.tileTop {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tileLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.tileValue {
+    font-family: var(--font-display);
+    font-size: 24px;
+    line-height: 1.1;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.tilePct {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+/* Dots */
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+}
+
+.dotGreen {
+    background-color: var(--secondary);
+}
+
+.dotRed {
+    background-color: var(--tertiary);
+}
+
+.dotNeutral {
+    background-color: var(--outline);
+}
+
+.dotPrimary {
+    background-color: var(--primary);
+}
+
+/* Mini timeline */
+.timelineBlock {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--surface-container);
+}
+
+.subLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.timelineDots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.timelineDot {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 100ms ease-out;
+}
+
+.timelineDot:hover {
+    transform: scale(1.2);
+}
+
+.dotBgGreen {
+    background-color: color-mix(in srgb, var(--secondary) 78%, var(--surface-container-lowest));
+}
+
+.dotBgRed {
+    background-color: color-mix(in srgb, var(--tertiary) 78%, var(--surface-container-lowest));
+}
+
+.dotBgNeutral {
+    background-color: color-mix(in srgb, var(--outline) 70%, var(--surface-container-lowest));
+}
+
+.dotBgEmpty {
+    background-color: var(--surface-container);
+}
+
+/* Streaks */
+.activeStreakPill {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+.streakGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.streakCard {
+    border-radius: 16px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.streakCardGreen {
+    background-color: color-mix(in srgb, var(--secondary) 16%, var(--surface-container-lowest));
+}
+
+.streakCardNonRed {
+    background-color: color-mix(in srgb, var(--primary) 10%, var(--surface-container-lowest));
+}
+
+.streakLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+    line-height: 1.3;
+}
+
+.streakValueRow {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.streakNumber {
+    font-family: var(--font-display);
+    font-size: 30px;
+    line-height: 1;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.streakUnit {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.streakRange {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--on-surface-variant);
+}
+
+.streakFooterRow {
+    padding-top: 10px;
+    border-top: 1px solid var(--surface-container);
+}
+
+.miniMetric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.miniMetricLabel {
+    font-size: 13px;
+    color: var(--on-surface-variant);
+}
+
+.miniMetricValue {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+/* Moments */
+.ratioPill {
+    background-color: var(--surface-container);
+    color: var(--on-surface-variant);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 9999px;
+}
+
+.momentsTopRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.momentBigStat {
+    background-color: var(--surface-container-low);
+    border-radius: 16px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.momentBigNumber {
+    font-family: var(--font-display);
+    font-size: 26px;
+    line-height: 1.1;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.momentBigLabel {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.momentPills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.statPillGreen,
+.statPillRed {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 9999px;
+}
+
+.statPillGreen {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+}
+
+.statPillRed {
+    background-color: var(--tertiary-container);
+    color: var(--on-tertiary-container);
+}
+
+/* Weekday chart */
+.weekdayChart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    align-items: end;
+}
+
+.weekdayCol {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.weekdayPct {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.weekdayTrack {
+    width: 100%;
+    max-width: 26px;
+    height: 84px;
+    background-color: var(--surface-container);
+    border-radius: 9999px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.weekdayFill {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.weekdayName {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.weekdayBadges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--surface-container);
+}
+
+/* Highlights list */
+.highlightsList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.highlightRow,
+.highlightRowStatic {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background-color: var(--surface-container-low);
+    border: none;
+    color: var(--on-surface);
+    text-align: left;
+}
+
+.highlightRow {
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+}
+
+.highlightRow:hover {
+    background-color: var(--surface-container);
+}
+
+.highlightLeft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.highlightLabel {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--on-surface);
+}
+
+.highlightRight {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.highlightDate {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--on-surface-variant);
+}
+
+.highlightMonth {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+}
+
+.highlightBadgeGreen,
+.highlightBadgeRed,
+.highlightBadgeNeutral {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 9999px;
+}
+
+.highlightBadgeGreen {
+    background-color: var(--secondary-container);
+    color: var(--on-secondary-container);
+}
+
+.highlightBadgeRed {
+    background-color: var(--tertiary-container);
+    color: var(--on-tertiary-container);
+}
+
+.highlightBadgeNeutral {
+    background-color: var(--primary-container);
+    color: var(--on-primary-container);
+}
+
+.chevron {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--on-surface-variant);
+    line-height: 1;
+}
+
+@media (min-width: 640px) {
+    .card {
+        padding: 20px;
+    }
+}
